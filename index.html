@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>DE STIJL - 终极物理沙盘矩阵</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+
+<!-- ===== SETUP OVERLAY ===== -->
+<div id="setup-overlay" class="setup-overlay">
+    <div class="setup-card">
+        <h2>选择参赛玩家</h2>
+        <p class="setup-subtitle">勾选参赛颜色（最少 2 位），并输入玩家名称</p>
+
+        <div id="setup-row-0" class="setup-player-row" onclick="app.toggleSetupRow(0)">
+            <input class="setup-checkbox" type="checkbox" id="setup-check-0" checked onclick="event.stopPropagation(); app.toggleSetupRow(0, this.checked)">
+            <div class="setup-swatch red"></div>
+            <input type="text" id="setup-name-0" value="玩家 1 (红)" onclick="event.stopPropagation()">
+        </div>
+        <div id="setup-row-1" class="setup-player-row" onclick="app.toggleSetupRow(1)">
+            <input class="setup-checkbox" type="checkbox" id="setup-check-1" checked onclick="event.stopPropagation(); app.toggleSetupRow(1, this.checked)">
+            <div class="setup-swatch blue"></div>
+            <input type="text" id="setup-name-1" value="玩家 2 (蓝)" onclick="event.stopPropagation()">
+        </div>
+        <div id="setup-row-2" class="setup-player-row disabled" onclick="app.toggleSetupRow(2)">
+            <input class="setup-checkbox" type="checkbox" id="setup-check-2" onclick="event.stopPropagation(); app.toggleSetupRow(2, this.checked)">
+            <div class="setup-swatch green"></div>
+            <input type="text" id="setup-name-2" value="玩家 3 (绿)" disabled onclick="event.stopPropagation()">
+        </div>
+        <div id="setup-row-3" class="setup-player-row disabled" onclick="app.toggleSetupRow(3)">
+            <input class="setup-checkbox" type="checkbox" id="setup-check-3" onclick="event.stopPropagation(); app.toggleSetupRow(3, this.checked)">
+            <div class="setup-swatch yellow"></div>
+            <input type="text" id="setup-name-3" value="玩家 4 (黄)" disabled onclick="event.stopPropagation()">
+        </div>
+
+        <button class="setup-start-btn" onclick="app.confirmSetup()">
+            <span>开战 — START</span><span>✈</span>
+        </button>
+        <p class="setup-hint">点击行或复选框切换参赛状态</p>
+    </div>
+</div>
+
+<!-- ===== MAIN WRAPPER ===== -->
+<div class="mondrian-wrapper">
+    <div class="m-grid">
+
+        <!-- HEADER -->
+        <header class="m-block block-header">
+            <div class="brand">
+                <div class="neoplastic-logo">
+                    <div class="logo-r"></div><div class="logo-w"></div><div class="logo-b"></div><div class="logo-y"></div>
+                </div>
+                <h1 class="brand-title">终极物理沙盘矩阵</h1>
+                <div class="round-badge" id="game-round-badge">SESSION 1</div>
+            </div>
+            <nav class="nav-bar" id="nav-bar">
+
+              <!-- 当前战局 -->
+              <div class="nav-item" id="nav-current">
+                <button class="nav-trigger" onclick="app.toggleMenu('nav-current', event)">
+                  当前战局 <span class="nav-arrow">▾</span>
+                </button>
+                <div class="nav-dropdown">
+                  <button onclick="app.undoLastAction(); app.closeAllMenus()">撤销上一步</button>
+                  <button onclick="app.startReplayCurrentGame(); app.closeAllMenus()">复盘倒放 ▶</button>
+                  <button onclick="app.startNewGame(); app.closeAllMenus()">新开战局</button>
+                </div>
+              </div>
+
+              <!-- 历史战局 -->
+              <div class="nav-item" id="nav-history">
+                <button class="nav-trigger" onclick="app.toggleMenu('nav-history', event)">
+                  历史战局 <span class="nav-arrow">▾</span>
+                </button>
+                <div class="nav-dropdown">
+                  <button onclick="app.showHistory(); app.closeAllMenus()">查看历史记录</button>
+                  <button onclick="app.exportHistory(); app.closeAllMenus()">导出记录 (JSON)</button>
+                </div>
+              </div>
+
+              <!-- 系统 -->
+              <div class="nav-item" id="nav-system">
+                <button class="nav-trigger" onclick="app.toggleMenu('nav-system', event)">
+                  系统 <span class="nav-arrow">▾</span>
+                </button>
+                <div class="nav-dropdown">
+                  <button onclick="app.hardReset(); app.closeAllMenus()">硬重置（清空所有数据）</button>
+                </div>
+              </div>
+
+            </nav>
+        </header>
+
+        <!-- CONTROLS & AI -->
+        <main class="m-block block-controls">
+
+            <div>
+                <div class="section-label">指令区 / COMMANDS</div>
+                <!-- dynamically rendered -->
+                <div class="player-selector" id="player-selector"></div>
+                <div class="pending-roll-indicator" id="pending-roll-display">等待摇骰子...</div>
+            </div>
+
+            <div>
+                <div class="section-label">骰子发生器 / RNG</div>
+                <div class="numpad">
+                    <button class="num-btn" onclick="app.addRoll(1)"><span class="num-val">1</span></button>
+                    <button class="num-btn" onclick="app.addRoll(2)"><span class="num-val">2</span></button>
+                    <button class="num-btn" onclick="app.addRoll(3)"><span class="num-val">3</span></button>
+                    <button class="num-btn" onclick="app.addRoll(4)"><span class="num-val">4</span></button>
+                    <button class="num-btn" onclick="app.addRoll(5)"><span class="num-val">5</span></button>
+                    <button class="num-btn" onclick="app.addRoll(6)"><span class="num-val">6</span></button>
+                </div>
+                <button class="btn-takeoff" id="btn-takeoff" onclick="app.doTakeoff()" disabled>
+                    <span>起飞战机</span><span>🛫</span>
+                </button>
+                <p style="text-align:center;color:#666;font-size:0.78rem;margin-top:12px;font-weight:600;">
+                    摇 6 后点对应颜色 ✈ 起飞，或直接点棋子。落到本色格 → 单跳至下一个同色格。穿越点(turn-in)可击落对家冲刺道首格。颜色虚线=穿越线，落到端点自动跨场。
+                </p>
+            </div>
+
+            <div>
+                <div class="section-label">左翼军师 / LEFT ADVISOR</div>
+                <div id="advisor-header-left" class="advisor-header">⚪ 军师待命</div>
+                <div class="ai-box" id="chat-box-left"></div>
+                <div class="ai-input-group">
+                    <input type="text" id="ai-input-left" placeholder="问左翼军师..." onkeypress="app.handleKey(event,'left')">
+                    <button onclick="app.askAI('left')">询问</button>
+                </div>
+            </div>
+
+        </main>
+
+        <!-- THE BOARD -->
+        <section class="m-block block-board">
+            <div class="section-label" style="width:100%;max-width:700px;">数字孪生沙盘 / DIGITAL TWIN</div>
+            <div class="board-wrapper">
+                <div class="frame-bar top">
+                    <div class="frame-spacer"></div>
+                    <div class="stripe-group">
+                        <div class="stripe" style="background:#008A52"></div><div class="stripe" style="background:#008A52"></div>
+                        <div class="stripe" style="background:#008A52"></div><div class="stripe" style="background:#008A52"></div>
+                    </div>
+                    <div style="width:8px"></div>
+                    <div class="stripe-group">
+                        <div class="stripe" style="background:#004D9E"></div><div class="stripe" style="background:#004D9E"></div>
+                        <div class="stripe" style="background:#004D9E"></div><div class="stripe" style="background:#004D9E"></div>
+                    </div>
+                    <div class="frame-spacer"></div>
+                </div>
+                <div class="board-container" id="board">
+                    <!-- JS Inject -->
+                </div>
+                <div class="frame-bar bottom">
+                    <div class="frame-spacer"></div>
+                    <div class="stripe-group">
+                        <div class="stripe" style="background:#FFD000"></div><div class="stripe" style="background:#FFD000"></div>
+                        <div class="stripe" style="background:#FFD000"></div><div class="stripe" style="background:#FFD000"></div>
+                    </div>
+                    <div style="width:8px"></div>
+                    <div class="stripe-group">
+                        <div class="stripe" style="background:#E00025"></div><div class="stripe" style="background:#E00025"></div>
+                        <div class="stripe" style="background:#E00025"></div><div class="stripe" style="background:#E00025"></div>
+                    </div>
+                    <div class="frame-spacer"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TELEMETRY -->
+        <aside class="m-block block-telemetry">
+
+            <div>
+                <div class="section-label">右翼军师 / RIGHT ADVISOR</div>
+                <div id="advisor-header-right" class="advisor-header">⚪ 军师待命</div>
+                <div class="ai-box" id="chat-box-right"></div>
+                <div class="ai-input-group">
+                    <input type="text" id="ai-input-right" placeholder="问右翼军师..." onkeypress="app.handleKey(event,'right')">
+                    <button onclick="app.askAI('right')">询问</button>
+                </div>
+            </div>
+
+            <div>
+                <div class="section-label">喝酒看板 / DRINK BOARD</div>
+                <div class="drink-board" id="drink-board">
+                    <div class="drink-player-card red" style="grid-column:1/3;text-align:center;color:#999;font-size:0.8rem;font-weight:600;">开始游戏后自动统计...</div>
+                </div>
+            </div>
+
+            <div>
+                <div class="section-label">累计总步数 / SCORE</div>
+                <!-- dynamically rendered -->
+                <div class="macro-stats" id="macro-stats"></div>
+            </div>
+
+            <div>
+                <div class="section-label">骰子概率树 / DICE TREE</div>
+                <div class="dice-tree" id="dice-tree"></div>
+            </div>
+
+            <div>
+                <div class="section-label">全量交易流水 / LEDGER</div>
+                <ul class="timeline" id="action-ledger"></ul>
+            </div>
+
+        </aside>
+
+    </div>
+</div>
+
+<!-- ===== WINNER BANNER ===== -->
+<div id="winner-overlay" class="winner-overlay hidden">
+    <div class="winner-card">
+        <div class="winner-crown">✈</div>
+        <div class="winner-title" id="winner-title">RED WINS</div>
+        <div class="winner-sub" id="winner-sub">玩家 1 (红) 全员到达终点！</div>
+        <div class="winner-actions">
+            <button class="winner-btn primary" onclick="app.startReplayFromWinner()">复盘倒放 ▶</button>
+            <button class="winner-btn" onclick="app.startNewGame(); app.dismissWinner()">新开战局</button>
+            <button class="winner-btn" onclick="app.dismissWinner()">关闭</button>
+        </div>
+    </div>
+</div>
+
+<!-- ===== HISTORY BROWSER ===== -->
+<div id="history-overlay" class="history-overlay hidden">
+    <div class="history-panel">
+        <div class="history-header">
+            <span class="history-title">历史战局记录</span>
+            <button class="history-close" onclick="app.hideHistory()">✕</button>
+        </div>
+        <div class="history-list" id="history-list">
+            <!-- JS injected -->
+        </div>
+    </div>
+</div>
+
+<!-- ===== REPLAY BAR ===== -->
+<div id="replay-bar" class="replay-bar hidden">
+    <div class="replay-label">复盘模式</div>
+    <div class="replay-step-info" id="replay-step-info">步骤 0 / 0</div>
+    <div class="replay-controls">
+        <button class="replay-btn" onclick="app.replayBack()" title="上一步">◀</button>
+        <button class="replay-btn primary" id="replay-play-btn" onclick="app.replayTogglePlay()">▶ 播放</button>
+        <button class="replay-btn" onclick="app.replayForward()" title="下一步">▶|</button>
+    </div>
+    <input type="range" class="replay-slider" id="replay-slider"
+           min="0" value="0" oninput="app.replayGo(parseInt(this.value))">
+    <button class="replay-exit-btn" onclick="app.stopReplay()">退出复盘 ✕</button>
+</div>
+
+<script type="module" src="./main.js"></script>
+</body>
+</html>
